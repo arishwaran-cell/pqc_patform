@@ -1,0 +1,102 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pqc-api-config
+  namespace: pqc-control
+data:
+  PQC_ENVIRONMENT: "production"
+  PQC_SERVICE_NAME: "pqc-api"
+  PQC_LOG_LEVEL: "INFO"
+  PQC_ENABLE_OPENAPI_DOCS: "false"
+  PQC_REDIS_URL: "redis://redis.pqc-data.svc.cluster.local:6379/0"
+  PQC_KAFKA_BOOTSTRAP_SERVERS: "kafka.pqc-data.svc.cluster.local:9092"
+  PQC_NEO4J_URI: "bolt://neo4j.pqc-data.svc.cluster.local:7687"
+  PQC_MINIO_ENDPOINT: "https://minio.pqc-data.svc.cluster.local:9000"
+  PQC_VAULT_ADDR: "https://vault.pqc-crypto.svc.cluster.local:8200"
+  PQC_OTLP_ENDPOINT: "http://otel-collector.pqc-observability.svc.cluster.local:4317"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pqc-api
+  namespace: pqc-control
+  labels:
+    app.kubernetes.io/name: pqc-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pqc-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pqc-api
+    spec:
+      serviceAccountName: pqc-api
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: registry.local/pqc-platform/api:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: pqc-api-config
+          env:
+            - name: PQC_POSTGRES_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: pqc-platform-secrets
+                  key: postgres-dsn
+          volumeMounts:
+            - name: mtls
+              mountPath: /run/secrets
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: mtls
+          secret:
+            secretName: pqc-mtls
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pqc-api
+  namespace: pqc-control
+spec:
+  selector:
+    app.kubernetes.io/name: pqc-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+

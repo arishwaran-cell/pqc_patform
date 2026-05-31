@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pqc-api-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pqc-platform.labels" . | nindent 4 }}
+data:
+  PQC_ENVIRONMENT: {{ .Values.global.environment | quote }}
+  PQC_SERVICE_NAME: "pqc-api"
+  PQC_LOG_LEVEL: "INFO"
+  PQC_ENABLE_OPENAPI_DOCS: {{ .Values.api.openapiDocs | quote }}
+  PQC_REDIS_URL: {{ .Values.endpoints.redisUrl | quote }}
+  PQC_KAFKA_BOOTSTRAP_SERVERS: {{ .Values.endpoints.kafkaBootstrapServers | quote }}
+  PQC_NEO4J_URI: {{ .Values.endpoints.neo4jUri | quote }}
+  PQC_MINIO_ENDPOINT: {{ .Values.endpoints.minioEndpoint | quote }}
+  PQC_VAULT_ADDR: {{ .Values.endpoints.vaultAddr | quote }}
+  PQC_OTLP_ENDPOINT: {{ .Values.endpoints.otlpEndpoint | quote }}
+

@@ -1,0 +1,7 @@
+apiVersion: v2
+name: pqc-platform
+description: Enterprise crypto-agility and post-quantum migration platform
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+

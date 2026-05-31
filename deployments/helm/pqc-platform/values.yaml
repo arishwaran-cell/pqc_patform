@@ -1,0 +1,37 @@
+global:
+  imageRegistry: registry.local
+  imagePullPolicy: IfNotPresent
+  environment: production
+
+api:
+  replicas: 2
+  image:
+    repository: pqc-platform/api
+    tag: "0.1.0"
+  service:
+    port: 8080
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 768Mi
+  openapiDocs: false
+
+secrets:
+  existingSecret: pqc-platform-secrets
+  mtlsSecret: pqc-mtls
+
+endpoints:
+  postgresDsnSecretKey: postgres-dsn
+  redisUrl: redis://redis.pqc-data.svc.cluster.local:6379/0
+  kafkaBootstrapServers: kafka.pqc-data.svc.cluster.local:9092
+  neo4jUri: bolt://neo4j.pqc-data.svc.cluster.local:7687
+  minioEndpoint: https://minio.pqc-data.svc.cluster.local:9000
+  vaultAddr: https://vault.pqc-crypto.svc.cluster.local:8200
+  otlpEndpoint: http://otel-collector.pqc-observability.svc.cluster.local:4317
+
+networkPolicy:
+  enabled: true
+
